@@ -1,0 +1,20 @@
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+.env
+.vercel/
+~$*
+.DS_Store
+Thumbs.db
+
+# Exclude unrelated heavy reference PDFs & non-deployable local files
+CEP-CEA.pdf
+KnowledgeProfile.pdf
+Understanding Outcome.pdf
+thesis question.pdf
+FYDP_Guidebook_v2.1.pdf
+UI_UX_Design_Report_Audio_Deepfake_Detection.docx
+UI_UX_Design_Report_Audio_Deepfake_Detection.pdf
+UI_UX_Presentation_Audio_Deepfake_Detection_v2.pptx

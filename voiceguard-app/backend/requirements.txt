@@ -1,0 +1,6 @@
+flask>=3.0.0
+# Optional dependencies below are required for real ML model inference (use Python 3.10-3.12):
+tensorflow>=2.15.0
+librosa>=0.10.1
+soundfile>=0.12.1
+numpy>=1.26.0

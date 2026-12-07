@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VoiceGuard AI — Audio Deepfake Forensics Dashboard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div id="dashboard-layout" class="dashboard-layout">
+    <div id="sidebar-backdrop" class="sidebar-backdrop" aria-hidden="true"></div>
+    <!-- Left Sidebar (Figma 6:3 / 7:13 / 8:27 — 250px) -->
+    <aside id="sidebar" class="sidebar" aria-label="Dashboard Sidebar">
+      <div class="sidebar-top">
+        <div class="brand-row">
+          <div class="brand-group">
+            <div class="brand-icon">
+              <img src="assets/icons/logo.svg" alt="VoiceGuard AI" width="20" height="20" />
+            </div>
+            <div class="brand-text">
+              <span class="brand-name">VoiceGuard AI</span>
+              <span class="brand-sub">Deepfake Forensics</span>
+            </div>
+          </div>
+          <button type="button" id="btn-close-sidebar" class="mobile-close-btn" aria-label="Close Menu">&times;</button>
+        </div>
+
+        <nav class="sidebar-nav" aria-label="Primary Sidebar Navigation">
+          <button type="button" class="side-link active" data-view="analyzer">
+            <span class="side-dot"></span>
+            <span>Live Audio Analyzer</span>
+          </button>
+          <button type="button" class="side-link" data-view="comparison">
+            <span class="side-dot"></span>
+            <span>Model Comparison</span>
+          </button>
+          <button type="button" class="side-link" data-view="batch">
+            <span class="side-dot"></span>
+            <span>Batch &amp; Dataset</span>
+          </button>
+          <button type="button" class="side-link" data-view="pipeline">
+            <span class="side-dot"></span>
+            <span>CNN-LSTM Pipeline</span>
+          </button>
+          <button type="button" class="side-link" data-view="export">
+            <span class="side-dot"></span>
+            <span>Export Reports</span>
+          </button>
+        </nav>
+      </div>
+
+      <div class="sidebar-card">
+        <span class="sidebar-card-kicker">ACTIVE ARCHITECTURE</span>
+        <strong id="sidebar-model-name" class="sidebar-card-title">Hybrid CNN-LSTM</strong>
+        <span class="sidebar-card-sub">ASVspoof 2019 LA · 16 kHz</span>
+        <span id="sidebar-mode-pill" class="badge-pill badge-sim">Checking Backend...</span>
+      </div>
+    </aside>
+
+    <!-- Main Content Area (Figma 6:35 / 7:45 / 8:59) -->
+    <div class="main-content">
+      <header class="top-header">
+        <div class="header-left">
+          <button type="button" id="btn-toggle-sidebar" class="icon-btn" title="Toggle Sidebar" aria-label="Toggle Sidebar">
+            &#9776;
+          </button>
+          <div>
+            <h1 id="page-title" class="page-title">Audio Deepfake Analyzer</h1>
+            <p id="page-subtitle" class="page-subtitle">
+              Real-time synthetic speech detection via 40-MFCC &amp; Mel-Spectrogram features
+            </p>
+          </div>
+        </div>
+
+        <div class="header-actions">
+          <div class="model-selector-box">
+            <label for="model-select" class="selector-label">Model:</label>
+            <select id="model-select" class="selector-input">
+              <option value="hybrid">Hybrid CNN-LSTM</option>
+              <option value="baseline">Baseline 2D CNN</option>
+            </select>
+          </div>
+
+          <div class="theme-toggle" role="group" aria-label="Theme Switch">
+            <button type="button" id="btn-light" class="theme-btn" aria-pressed="false">
+              <img id="icon-sun" src="assets/icons/sun-muted.svg" alt="" width="13" height="13" />
+              <span>Light</span>
+            </button>
+            <button type="button" id="btn-dark" class="theme-btn active" aria-pressed="true">
+              <img id="icon-moon" src="assets/icons/moon-white.svg" alt="" width="13" height="13" />
+              <span>Dark</span>
+            </button>
+          </div>
+
+          <input type="file" id="audio-file-input" accept=".wav,.flac,.mp3,.ogg,.webm,.m4a,audio/*" hidden />
+          <div class="header-record-group" role="group" aria-label="Quick Record Audio">
+            <button type="button" id="btn-header-mic" class="btn-mic btn-header-rec" aria-pressed="false" title="Record live microphone voice from any tab">
+              <span class="mic-dot" aria-hidden="true"></span>
+              <span id="header-mic-label">Record Mic</span>
+            </button>
+            <button type="button" id="btn-header-sys" class="btn-mic btn-sys btn-header-rec" aria-pressed="false" title="Capture Ask Gemini / tab / device audio from any tab">
+              <span class="mic-dot sys-dot" aria-hidden="true"></span>
+              <span id="header-sys-label">Tab Audio</span>
+            </button>
+          </div>
+          <button type="button" id="btn-header-cta" class="btn-primary">
+            <img src="assets/icons/upload.svg" alt="" width="16" height="16" />
+            <span id="cta-label">Upload Audio</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- VIEW 1: LIVE AUDIO ANALYZER (Figma Frame 01) -->
+      <main id="view-analyzer" class="view-section active">
+        <section class="status-strip" aria-label="Backend Status and Sample Presets">
+          <div class="status-pill-group">
+            <span id="backend-badge" class="mode-pill mode-sim">Checking...</span>
+            <span id="backend-notice" class="status-note">Connecting to Flask backend...</span>
+          </div>
+          <div class="sample-actions">
+            <span class="sample-label">Try sample:</span>
+            <button type="button" class="sample-chip active" data-sample="spoof_demo">LA_E_1000147 (Spoof)</button>
+            <button type="button" class="sample-chip" data-sample="bonafide_demo">LA_T_1138215 (Bonafide)</button>
+          </div>
+        </section>
+
+        <section id="drop-zone" class="surface-card upload-card">
+          <div class="upload-header">
+            <div class="file-info">
+              <span id="audio-filename" class="mono-filename">LA_E_1000147.flac</span>
+              <span id="audio-meta" class="file-meta">16 kHz · Mono · 3.24s · 200 Frames</span>
+            </div>
+            <div class="upload-actions">
+              <audio id="audio-player" class="audio-player" controls preload="none"></audio>
+              <button type="button" id="btn-record-mic" class="btn-mic" aria-pressed="false" title="Record live microphone voice without echo cancellation (16 kHz Mono WAV)">
+                <span class="mic-dot" aria-hidden="true"></span>
+                <span id="mic-btn-label">Record Mic</span>
+              </button>
+              <button type="button" id="btn-record-system" class="btn-mic btn-sys" aria-pressed="false" title="Capture Ask Gemini, browser tab, or Windows system audio directly">
+                <span class="mic-dot sys-dot" aria-hidden="true"></span>
+                <span id="sys-btn-label">Tab / Device Audio</span>
+              </button>
+              <button type="button" id="btn-upload" class="btn-primary btn-compact">
+                <img src="assets/icons/upload.svg" alt="" width="15" height="15" />
+                <span>Analyze Clip</span>
+              </button>
+            </div>
+          </div>
+          <div id="waveform-box" class="waveform-box" aria-label="Waveform Bars"></div>
+        </section>
+
+        <section class="results-grid">
+          <article class="surface-card verdict-card">
+            <div class="card-header-row">
+              <h2 class="card-title">Detection Verdict</h2>
+              <span id="verdict-badge" class="badge-pill badge-spoof">
+                <img id="verdict-dot" src="assets/icons/dot-spoof-dark.svg" alt="" width="6" height="6" />
+                <span id="verdict-badge-text">SYNTHETIC / SPOOF</span>
+              </span>
+            </div>
+
+            <div id="score-box" class="score-panel score-spoof">
+              <div id="score-label" class="score-label">Spoof Confidence Score</div>
+              <div id="score-value" class="score-value">96.8%</div>
+              <div id="score-telemetry" class="score-telemetry">Sigmoid Output: 0.9682 (Threshold: 0.50)</div>
+            </div>
+
+            <div class="prob-breakdown" aria-label="Bonafide vs Spoof Class Probabilities">
+              <div class="prob-pair">
+                <div class="prob-chip bonafide">
+                  <span class="prob-chip-label">Human (Bonafide)</span>
+                  <strong id="bonafide-prob-val" class="prob-chip-val">3.2%</strong>
+                </div>
+                <div class="prob-chip spoof">
+                  <span class="prob-chip-label">Synthetic (Spoof)</span>
+                  <strong id="spoof-prob-val" class="prob-chip-val">96.8%</strong>
+                </div>
+              </div>
+              <div class="split-track" aria-hidden="true">
+                <div id="bonafide-split-bar" class="split-fill bonafide" style="width: 3.2%;"></div>
+                <div id="spoof-split-bar" class="split-fill spoof" style="width: 96.8%;"></div>
+              </div>
+            </div>
+
+            <div class="metric-rows">
+              <div class="metric-row">
+                <span class="metric-label">Input Tensor Shape</span>
+                <span class="metric-val">(40, 200, 1)</span>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">Inference Latency</span>
+                <span id="latency-value" class="metric-val">42 ms</span>
+              </div>
+              <div class="metric-row">
+                <span class="metric-label">2D CNN Baseline Score</span>
+                <span id="baseline-value" class="metric-val">89.4% Spoof</span>
+              </div>
+            </div>
+            <div id="inference-tag" class="inference-subline">Mode: Demo Simulation</div>
+          </article>
+
+          <article class="surface-card spectrogram-card">
+            <div class="card-header-row">
+              <h2 class="card-title">Time-Frequency Feature Map</h2>
+              <div class="feature-switch" role="group" aria-label="Feature Type Switch">
+                <button type="button" class="feat-btn active" data-feature="mel">Mel-Spectrogram (40-band dB)</button>
+                <button type="button" class="feat-btn" data-feature="mfcc">MFCC (40-coeff)</button>
+              </div>
+            </div>
+
+            <div id="spectrogram-grid" class="spectrogram-grid" aria-label="Spectrogram Heatmap"></div>
+            <p id="spec-caption" class="spec-caption">
+              Highlighted high-energy regions show spectral/vocoder cues across 200 acoustic frames.
+            </p>
+          </article>
+        </section>
+
+        <!-- Pipeline Summary Strip (Figma 6:334) -->
+        <section id="pipeline-strip" class="three-col-strip" aria-label="Pipeline Summary"></section>
+      </main>
+
+      <!-- VIEW 2: MODEL COMPARISON & EVALUATION (Figma Frame 02) -->
+      <main id="view-comparison" class="view-section">
+        <div class="filter-bar">
+          <span class="sample-label">Phase-I Dataset Scope (thesis.ipynb):</span>
+          <div class="filter-pills">
+            <button type="button" class="filter-pill active" data-scope="all">All Experiments (1k &amp; 10k)</button>
+            <button type="button" class="filter-pill" data-scope="10k">10k+10k Augmented</button>
+            <button type="button" class="filter-pill" data-scope="1k">1k+1k Balanced</button>
+          </div>
+        </div>
+
+        <section id="comparison-kpi-row" class="four-col-strip"></section>
+
+        <section class="charts-row">
+          <article class="surface-card chart-card">
+            <div class="card-header-row">
+              <div>
+                <h2 class="card-title">Verified Test Accuracy Across Phase-I Runs</h2>
+                <p class="card-sub">Baseline 2D CNN vs. Hybrid CNN-LSTM variants from thesis.ipynb</p>
+              </div>
+              <span class="mono-meta">70 / 15 / 15 Split</span>
+            </div>
+            <div id="accuracy-chart" class="bar-chart"></div>
+          </article>
+
+          <article class="surface-card matrix-card">
+            <div class="card-header-row">
+              <div>
+                <h2 class="card-title">Confusion Matrix (Phase-II Template)</h2>
+                <p class="card-sub">3,000 Balanced Utterances (1,500 Bonafide / 1,500 Spoof) · Preview Targets</p>
+              </div>
+            </div>
+            <div class="cm-grid">
+              <div class="cm-cell cm-good">
+                <strong>1,452</strong>
+                <span>True Bonafide (Preview)</span>
+              </div>
+              <div class="cm-cell cm-warn">
+                <strong>48</strong>
+                <span>False Spoof (Preview)</span>
+              </div>
+              <div class="cm-cell cm-warn">
+                <strong>60</strong>
+                <span>False Bonafide (Preview)</span>
+              </div>
+              <div class="cm-cell cm-good">
+                <strong>1,440</strong>
+                <span>True Spoof (Preview)</span>
+              </div>
+            </div>
+            <p class="spec-caption">Note: Live Confusion Matrix &amp; EER will populate in Phase-II after LA Eval inference.</p>
+          </article>
+        </section>
+
+        <section class="surface-card detail-card">
+          <div class="card-header-row">
+            <h2 class="card-title">Architecture &amp; Experiment Comparison Table</h2>
+            <span class="mono-meta">Source: Phase-1/thesis.ipynb</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Model Architecture</th>
+                  <th>Dataset Subset</th>
+                  <th>Epochs</th>
+                  <th>Regularization</th>
+                  <th>Test Acc</th>
+                  <th>Test Loss</th>
+                  <th>Source</th>
+                </tr>
+              </thead>
+              <tbody id="experiments-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <!-- VIEW 3: BATCH & DATASET EXPLORER (Figma Frame 03) -->
+      <main id="view-batch" class="view-section">
+        <section class="surface-card detail-card">
+          <div class="card-header-row">
+            <h2 class="card-title">Class Distribution (10k Bonafide + 10k Spoof)</h2>
+            <span class="mono-meta">70% Train · 15% Val · 15% Test</span>
+          </div>
+          <div class="balance-bar">
+            <div class="balance-bona" title="10,000 Bonafide (50%)"></div>
+            <div class="balance-spoof" title="10,000 Spoof (50%)"></div>
+          </div>
+          <div class="aug-row">
+            <span class="sample-label">audiomentations:</span>
+            <span class="aug-chip">AddGaussianNoise (0.001–0.015)</span>
+            <span class="aug-chip">PitchShift (&plusmn;2 semitones)</span>
+            <span class="aug-chip">TimeStretch (0.9–1.1&times;)</span>
+          </div>
+        </section>
+
+        <section class="surface-card detail-card">
+          <div class="card-header-row">
+            <h2 class="card-title">Batch Predictions &amp; Multi-File Scanner</h2>
+            <div class="upload-actions">
+              <input type="file" id="batch-file-input" accept=".wav,.flac,audio/wav,audio/flac" multiple hidden />
+              <button type="button" id="btn-batch-reset" class="sample-chip">Show Preset Logs</button>
+              <button type="button" id="btn-batch-upload" class="btn-primary btn-compact">
+                <img src="assets/icons/upload.svg" alt="" width="15" height="15" />
+                <span>Run Batch Scan (.wav / .flac)</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Utterance File</th>
+                  <th>Attack / Source</th>
+                  <th>Duration</th>
+                  <th>Confidence</th>
+                  <th>Verdict</th>
+                </tr>
+              </thead>
+              <tbody id="batch-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+      </main>
+
+      <!-- VIEW 4: CNN-LSTM PIPELINE -->
+      <main id="view-pipeline" class="view-section">
+        <section id="arch-stages-grid" class="three-col-strip"></section>
+
+        <section class="two-col-grid">
+          <article class="surface-card detail-card">
+            <h2 class="card-title">Live Backend Environment (/api/health)</h2>
+            <pre id="health-json" class="code-block">Loading /api/health...</pre>
+          </article>
+          <article class="surface-card detail-card">
+            <h2 class="card-title">Connecting Kaggle Weights to Live Keras Mode</h2>
+            <ol class="clean-list ordered">
+              <li>Run the 2 export lines from <code>backend/export_weights_kaggle.py</code> at the end of <code>Phase-1/thesis.ipynb</code>:<br />
+                <code>hybrid_model_big.save('/kaggle/working/hybrid_cnn_lstm.keras')</code><br />
+                <code>cnn_model.save('/kaggle/working/baseline_cnn.keras')</code>
+              </li>
+              <li>Place both <code>.keras</code> files into <code>voiceguard-app/backend/models/</code>.</li>
+              <li>In Python 3.10–3.12, install <code>pip install -r backend/requirements.txt</code>.</li>
+              <li>Restart <code>python backend/app.py</code> to switch automatically to <strong>Live Keras Model</strong>.</li>
+            </ol>
+          </article>
+        </section>
+      </main>
+
+      <!-- VIEW 5: EXPORT REPORTS (Title, Phase-I, Phase-II, UI/UX & Live Exports) -->
+      <main id="view-export" class="view-section">
+        <section id="deliverables-grid" class="export-phase-grid"></section>
+
+        <section class="two-col-grid">
+          <article class="surface-card detail-card">
+            <h2 class="card-title">Export Session Telemetry (JSON)</h2>
+            <p class="card-sub">Downloads the current analyzer verdict, Phase-I benchmarks, and backend diagnostics.</p>
+            <button type="button" id="btn-export-json" class="btn-primary btn-compact">Download Analysis JSON</button>
+          </article>
+          <article class="surface-card detail-card">
+            <h2 class="card-title">Export Batch Predictions (CSV)</h2>
+            <p class="card-sub">Downloads all rows currently shown in the Batch &amp; Dataset Explorer table.</p>
+            <button type="button" id="btn-export-csv" class="btn-primary btn-compact">Download Batch CSV</button>
+          </article>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
